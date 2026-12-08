@@ -1,19 +1,20 @@
 #!/usr/bin/env bash
 # Quick health check for all critical services.
-# Usage: bash health-check.sh
+# Usage: NAS_HOST=<ip-or-name> bash health-check.sh
 
 set -euo pipefail
 
+NAS_HOST="${NAS_HOST:-nas.local}"
 PASS=0; FAIL=0
 
 check() {
     local name=$1 cmd=$2
     if eval "$cmd" &>/dev/null; then
         echo "  ✓ $name"
-        ((PASS++))
+        PASS=$((PASS + 1))
     else
         echo "  ✗ $name"
-        ((FAIL++))
+        FAIL=$((FAIL + 1))
     fi
 }
 
@@ -28,7 +29,7 @@ check "prometheus"    "curl -sf http://localhost:9090/-/healthy >/dev/null"
 echo ""
 echo "=== Storage ==="
 check "NAS mount"     "mountpoint -q /mnt/nas"
-check "NAS reachable" "ping -c1 -W2 192.168.2.50 >/dev/null"
+check "NAS reachable" "ping -c1 -W2 \"$NAS_HOST\""
 
 echo ""
 echo "=== Network ==="
