@@ -1,0 +1,13 @@
+# CrowdSec acquisition config — defines which log sources to monitor.
+# Place this file at: ~/appdata/crowdsec/acquis.yaml
+
+filenames:
+  - /var/log/traefik/access.log
+labels:
+  type: traefik
+---
+filenames:
+  - /var/log/auth.log
+  - /var/log/syslog
+labels:
+  type: syslog

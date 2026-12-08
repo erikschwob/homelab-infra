@@ -1,0 +1,86 @@
+# Minimal example stack — replace values in .env before use.
+# Full stack has 30+ services; this shows the core pattern.
+# See docs/architecture.md for the service overview.
+
+networks:
+  homelab:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.28.10.0/24
+
+services:
+
+  # ── Reverse proxy ─────────────────────────────────────────────────────────
+  traefik:
+    image: traefik:v3
+    container_name: traefik
+    restart: unless-stopped
+    networks:
+      homelab:
+        ipv4_address: 172.28.10.2
+    ports:
+      - "80:80"
+      - "443:443"
+      - "8080:8080"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - ./traefik/traefik-static.yaml:/etc/traefik/traefik.yaml:ro
+      - ./traefik/traefik-dynamic.yaml:/etc/traefik/dynamic.yaml:ro
+      - ./traefik/traefik-internal.yaml:/etc/traefik/internal.yaml:ro
+      - ${APPDATA}/traefik/letsencrypt:/letsencrypt
+    environment:
+      - CF_API_TOKEN=${CF_API_TOKEN}        # Cloudflare DNS challenge
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.traefik.rule=Host(`traefik.${DOMAIN}`)
+      - traefik.http.routers.traefik.tls.certresolver=letsencrypt
+
+  # ── Databases ─────────────────────────────────────────────────────────────
+  postgresql:
+    image: postgres:16
+    container_name: postgresql
+    restart: unless-stopped
+    networks: [homelab]
+    volumes:
+      - ${APPDATA}/postgresql:/var/lib/postgresql/data
+    environment:
+      - POSTGRES_USER=${POSTGRESQL_USERNAME}
+      - POSTGRES_PASSWORD=${POSTGRESQL_PASSWORD}
+      - POSTGRES_DB=authentik
+
+  valkey:
+    image: valkey/valkey:8
+    container_name: valkey
+    restart: unless-stopped
+    networks: [homelab]
+
+  # ── SSO ───────────────────────────────────────────────────────────────────
+  authentik:
+    image: ghcr.io/goauthentik/server:latest
+    container_name: authentik
+    restart: unless-stopped
+    networks: [homelab]
+    command: server
+    environment:
+      - AUTHENTIK_REDIS__HOST=valkey
+      - AUTHENTIK_POSTGRESQL__HOST=postgresql
+      - AUTHENTIK_POSTGRESQL__USER=${POSTGRESQL_USERNAME}
+      - AUTHENTIK_POSTGRESQL__PASSWORD=${POSTGRESQL_PASSWORD}
+      - AUTHENTIK_POSTGRESQL__NAME=authentik
+      - AUTHENTIK_SECRET_KEY=${AUTHENTIK_SECRET_KEY}
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.authentik.rule=Host(`auth.${DOMAIN}`)
+      - traefik.http.routers.authentik.tls.certresolver=letsencrypt
+      - traefik.http.services.authentik.loadbalancer.server.port=9000
+
+  # ── Intrusion prevention ──────────────────────────────────────────────────
+  crowdsec:
+    image: crowdsecurity/crowdsec:latest
+    container_name: crowdsec
+    restart: unless-stopped
+    networks: [homelab]
+    volumes:
+      - ./security/crowdsec-acquis.yaml:/etc/crowdsec/acquis.yaml:ro
+      - ${APPDATA}/crowdsec/data:/var/lib/crowdsec/data

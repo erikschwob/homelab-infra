@@ -1,0 +1,8 @@
+.env
+*.env.local
+secrets/
+letsencrypt/
+acme.json
+*.log
+*.key
+*.pem

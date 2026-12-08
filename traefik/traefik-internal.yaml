@@ -1,0 +1,39 @@
+# Internal services that run without Docker labels (NAS, router, etc.)
+# Replace yourdomain.com with your actual domain.
+# All routes are protected by Authentik SSO + CrowdSec bouncer.
+
+http:
+  routers:
+    synology:
+      rule: "Host(`synology.yourdomain.com`)"
+      service: synology
+      entryPoints: [secureweb]
+      tls:
+        certResolver: letsencrypt
+      middlewares:
+        - authentik-forwardauth@file
+        - security-headers@file
+        - traefik-bouncer@file
+
+    router:
+      rule: "Host(`router.yourdomain.com`)"
+      service: router
+      entryPoints: [secureweb]
+      tls:
+        certResolver: letsencrypt
+      middlewares:
+        - authentik-forwardauth@file
+        - security-headers@file
+        - traefik-bouncer@file
+
+  services:
+    synology:
+      loadBalancer:
+        servers:
+          - url: "https://192.168.2.50:5001"   # Replace with your NAS IP
+        passHostHeader: true
+    router:
+      loadBalancer:
+        servers:
+          - url: "https://192.168.2.1"          # Replace with your router IP
+        passHostHeader: true
