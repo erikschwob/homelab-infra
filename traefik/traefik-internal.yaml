@@ -30,10 +30,10 @@ http:
     synology:
       loadBalancer:
         servers:
-          - url: "https://192.168.2.50:5001"   # Replace with your NAS IP
+          - url: "https://192.0.2.50:5001"   # Replace with your NAS IP
         passHostHeader: true
     router:
       loadBalancer:
         servers:
-          - url: "https://192.168.2.1"          # Replace with your router IP
+          - url: "https://192.0.2.1"          # Replace with your router IP
         passHostHeader: true

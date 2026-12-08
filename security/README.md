@@ -15,7 +15,7 @@ docker exec crowdsec cscli bouncers add traefik-bouncer
 ```bash
 docker exec crowdsec cscli decisions list          # Active blocks
 docker exec crowdsec cscli alerts list             # Recent alerts
-docker exec crowdsec cscli hub update && cscli hub upgrade  # Update parsers
+docker exec crowdsec sh -c "cscli hub update && cscli hub upgrade"  # Update parsers
 ```
 
 ## Authentik (SSO)

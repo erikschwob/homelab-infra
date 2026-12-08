@@ -90,4 +90,3 @@ Import by ID from grafana.com:
 
 1. `sudo mount -a` — remount NFS
 2. `bash scripts/health-check.sh` — verify all services
-3. `cd ~/kobo-dashboard && docker compose up -d` — E-Ink dashboard (no restart policy)
