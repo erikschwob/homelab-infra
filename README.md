@@ -67,12 +67,13 @@ cd homelab-infra
 cp .env.example .env
 # Edit .env with your domain and credentials
 
-# 2. Start core services
-docker compose -f docker-compose.example.yml up -d
-
-# 3. Generate CrowdSec bouncer key and add to .env
+# 2. Start CrowdSec and generate the bouncer key
+docker compose -f docker-compose.example.yml up -d crowdsec
 docker exec crowdsec cscli bouncers add traefik-bouncer
 # Copy key → CROWDSEC_LAPI_KEY in .env
+
+# 3. Start the remaining services
+docker compose -f docker-compose.example.yml up -d
 
 # 4. Health check
 bash scripts/health-check.sh

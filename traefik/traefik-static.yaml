@@ -6,12 +6,12 @@ log:
   level: INFO
 
 accessLog:
-  filePath: /var/log/access.log
+  filePath: /var/log/traefik/access.log
   format: json
 
 api:
   dashboard: true
-  insecure: true
+  insecure: false   # dashboard only via the authenticated api@internal router
 
 entryPoints:
   web:
@@ -45,7 +45,7 @@ providers:
   docker:
     exposedByDefault: false
   file:
-    directory: /etc/traefik
+    directory: /etc/traefik/dynamic
     watch: true
 
 certificatesResolvers:

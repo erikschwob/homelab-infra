@@ -22,19 +22,23 @@ services:
     ports:
       - "80:80"
       - "443:443"
-      - "8080:8080"
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
       - ./traefik/traefik-static.yaml:/etc/traefik/traefik.yaml:ro
-      - ./traefik/traefik-dynamic.yaml:/etc/traefik/dynamic.yaml:ro
-      - ./traefik/traefik-internal.yaml:/etc/traefik/internal.yaml:ro
+      - ./traefik/traefik-dynamic.yaml:/etc/traefik/dynamic/dynamic.yaml:ro
+      - ./traefik/traefik-internal.yaml:/etc/traefik/dynamic/internal.yaml:ro
       - ${APPDATA}/traefik/letsencrypt:/letsencrypt
+      - ${APPDATA}/traefik/logs:/var/log/traefik   # shared with CrowdSec
     environment:
       - CF_API_TOKEN=${CF_API_TOKEN}        # Cloudflare DNS challenge
+      - CROWDSEC_LAPI_KEY=${CROWDSEC_LAPI_KEY}
     labels:
       - traefik.enable=true
       - traefik.http.routers.traefik.rule=Host(`traefik.${DOMAIN}`)
+      - traefik.http.routers.traefik.entrypoints=secureweb
       - traefik.http.routers.traefik.tls.certresolver=letsencrypt
+      - traefik.http.routers.traefik.service=api@internal
+      - traefik.http.routers.traefik.middlewares=traefik-bouncer@file,security-headers@file,authentik-forwardauth@file
 
   # ── Databases ─────────────────────────────────────────────────────────────
   postgresql:
@@ -72,7 +76,9 @@ services:
     labels:
       - traefik.enable=true
       - traefik.http.routers.authentik.rule=Host(`auth.${DOMAIN}`)
+      - traefik.http.routers.authentik.entrypoints=secureweb
       - traefik.http.routers.authentik.tls.certresolver=letsencrypt
+      - traefik.http.routers.authentik.middlewares=traefik-bouncer@file,security-headers@file
       - traefik.http.services.authentik.loadbalancer.server.port=9000
 
   # ── Intrusion prevention ──────────────────────────────────────────────────
@@ -83,4 +89,10 @@ services:
     networks: [homelab]
     volumes:
       - ./security/crowdsec-acquis.yaml:/etc/crowdsec/acquis.yaml:ro
+      - ${APPDATA}/crowdsec/config:/etc/crowdsec
       - ${APPDATA}/crowdsec/data:/var/lib/crowdsec/data
+      - ${APPDATA}/traefik/logs:/var/log/traefik:ro
+      - /var/log/auth.log:/var/log/auth.log:ro
+      - /var/log/syslog:/var/log/syslog:ro
+    environment:
+      - COLLECTIONS=crowdsecurity/traefik crowdsecurity/linux

@@ -56,7 +56,7 @@ http:
           enabled: true
           defaultDecisionSeconds: 60
           crowdsecMode: live
-          crowdsecLapiKey: "${CROWDSEC_LAPI_KEY}"   # generate: cscli bouncers add traefik-bouncer
+          crowdsecLapiKey: '{{ env "CROWDSEC_LAPI_KEY" }}'   # generate: cscli bouncers add traefik-bouncer
           crowdsecLapiHost: crowdsec:8080
           crowdsecLapiScheme: http
           crowdsecAppsecEnabled: false

@@ -8,7 +8,7 @@ CrowdSec is an open-source, collaborative IPS that uses crowd-sourced threat int
 ```bash
 # After container start, register your bouncer key
 docker exec crowdsec cscli bouncers add traefik-bouncer
-# Copy the output key → CROWDSEC_LAPI_KEY in traefik-dynamic.yaml
+# Copy the output key → CROWDSEC_LAPI_KEY in .env
 ```
 
 **Useful commands:**
